@@ -5,6 +5,7 @@ import {
   achievements,
   type User,
   type UpsertUser,
+  type UpdateUserProfile,
   type Goal,
   type InsertGoal,
   type TimeSession,
@@ -20,6 +21,8 @@ export interface IStorage {
   // User operations (IMPORTANT) these user operations are mandatory for Replit Auth.
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUserProfile(id: string, updates: UpdateUserProfile): Promise<User>;
+  updateUserLevel(id: string, experience: number): Promise<User>;
   
   // Goal operations
   createGoal(userId: string, goal: InsertGoal): Promise<Goal>;
@@ -84,6 +87,31 @@ export class DatabaseStorage implements IStorage {
           updatedAt: new Date(),
         },
       })
+      .returning();
+    return user;
+  }
+
+  async updateUserProfile(id: string, updates: UpdateUserProfile): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserLevel(id: string, experience: number): Promise<User> {
+    // Calculate new level based on experience (every 1000 XP = 1 level)
+    const newLevel = Math.floor(experience / 1000) + 1;
+    
+    const [user] = await db
+      .update(users)
+      .set({ 
+        totalExperience: experience, 
+        currentLevel: newLevel,
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, id))
       .returning();
     return user;
   }
@@ -160,18 +188,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserTimeSessions(userId: string, startDate?: Date, endDate?: Date): Promise<TimeSession[]> {
-    let query = db.select().from(timeSessions).where(eq(timeSessions.userId, userId));
+    let whereConditions = [eq(timeSessions.userId, userId)];
     
     if (startDate && endDate) {
-      query = query.where(
-        and(
-          gte(timeSessions.startTime, startDate),
-          lte(timeSessions.startTime, endDate)
-        )
+      whereConditions.push(
+        gte(timeSessions.startTime, startDate),
+        lte(timeSessions.startTime, endDate)
       );
     }
     
-    return await query.orderBy(desc(timeSessions.startTime));
+    return await db
+      .select()
+      .from(timeSessions)
+      .where(and(...whereConditions))
+      .orderBy(desc(timeSessions.startTime));
   }
 
   async getActiveSession(userId: string): Promise<TimeSession | undefined> {
@@ -225,8 +255,9 @@ export class DatabaseStorage implements IStorage {
       parseFloat(goal.completedHours || '0') >= parseFloat(goal.targetHours)
     ).length;
 
-    // Calculate streak (simplified - would need more complex logic for accurate streak)
-    const streak = 7; // Placeholder
+    // Get user data for streak
+    const userData = await this.getUser(userId);
+    const streak = userData?.streak || 0;
 
     return {
       totalHours,
@@ -289,7 +320,7 @@ export class DatabaseStorage implements IStorage {
     tomorrow.setDate(today.getDate() + 1);
 
     // Get users with their today's hours
-    let query = db
+    let baseQuery = db
       .select({
         user: users,
         todayHours: sql<number>`COALESCE(SUM(${timeSessions.duration}), 0) / 60`,
@@ -307,18 +338,18 @@ export class DatabaseStorage implements IStorage {
       .groupBy(users.id);
 
     if (category) {
-      query = query.where(eq(users.goalCategory, category));
+      baseQuery = baseQuery.where(eq(users.goalCategory, category));
     }
 
-    const results = await query
+    const results = await baseQuery
       .orderBy(sql`COALESCE(SUM(${timeSessions.duration}), 0) DESC`)
       .limit(limit);
 
     return results.map((result, index) => ({
       user: result.user,
       todayHours: result.todayHours,
-      streak: 7, // Placeholder
-      totalPoints: Math.floor(result.todayHours * 100), // Simple points calculation
+      streak: result.user.streak || 0,
+      totalPoints: (result.user.totalExperience || 0) + Math.floor(result.todayHours * 100),
       rank: index + 1,
     }));
   }

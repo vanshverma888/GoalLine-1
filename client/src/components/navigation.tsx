@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { BarChart3, Target, Trophy, LayoutDashboard, LogOut } from "lucide-react";
+import { BarChart3, Target, Trophy, LayoutDashboard, LogOut, User } from "lucide-react";
 
 export default function Navigation() {
   const [location, setLocation] = useLocation();
@@ -13,6 +13,7 @@ export default function Navigation() {
     { path: "/goals", label: "Goals", icon: Target },
     { path: "/leaderboard", label: "Leaderboard", icon: Trophy },
     { path: "/analytics", label: "Analytics", icon: BarChart3 },
+    { path: "/profile", label: "Profile", icon: User },
   ];
 
   const getInitials = (user: any) => {

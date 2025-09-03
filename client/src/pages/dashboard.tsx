@@ -8,6 +8,7 @@ import { Clock, Target, Flame, Award } from "lucide-react";
 import GoalProgress from "@/components/goal-progress";
 import Timer from "@/components/timer";
 import WeeklyChart from "@/components/weekly-chart";
+import LevelSystem from "@/components/level-system";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -41,7 +42,7 @@ export default function Dashboard() {
 
   if (isLoading || !isAuthenticated) return null;
 
-  const todayGoals = goals?.filter((goal: any) => goal.type === 'daily' && goal.status === 'active') || [];
+  const todayGoals = Array.isArray(goals) ? goals.filter((goal: any) => goal.type === 'daily' && goal.status === 'active') : [];
   const stats = dailyStats || { totalHours: 0, completedGoals: 0, totalGoals: 0, streak: 0 };
 
   return (
@@ -74,7 +75,7 @@ export default function Dashboard() {
               </span>
             </div>
             <div className="text-2xl font-bold mb-1 stat-number" data-testid="text-hours-today">
-              {statsLoading ? "..." : `${stats.totalHours.toFixed(1)}h`}
+              {statsLoading ? "..." : `${(stats?.totalHours || 0).toFixed(1)}h`}
             </div>
             <p className="text-muted-foreground text-sm">Hours Today</p>
           </CardContent>
@@ -87,11 +88,11 @@ export default function Dashboard() {
                 <Target className="w-5 h-5 text-secondary" />
               </div>
               <span className="text-xs bg-success/10 text-success px-2 py-1 rounded-full">
-                {stats.completedGoals}/{stats.totalGoals}
+                {(stats?.completedGoals || 0)}/{(stats?.totalGoals || 0)}
               </span>
             </div>
             <div className="text-2xl font-bold mb-1 stat-number" data-testid="text-goals-percentage">
-              {statsLoading ? "..." : `${stats.totalGoals > 0 ? Math.round((stats.completedGoals / stats.totalGoals) * 100) : 0}%`}
+              {statsLoading ? "..." : `${(stats?.totalGoals || 0) > 0 ? Math.round(((stats?.completedGoals || 0) / (stats?.totalGoals || 0)) * 100) : 0}%`}
             </div>
             <p className="text-muted-foreground text-sm">Goals Completed</p>
           </CardContent>
@@ -104,11 +105,11 @@ export default function Dashboard() {
                 <Flame className="w-5 h-5 text-accent" />
               </div>
               <span className="text-xs bg-warning/10 text-warning px-2 py-1 rounded-full">
-                {stats.streak} days
+                {(stats?.streak || 0)} days
               </span>
             </div>
             <div className="text-2xl font-bold mb-1 stat-number" data-testid="text-streak">
-              {statsLoading ? "..." : stats.streak}
+              {statsLoading ? "..." : (stats?.streak || 0)}
             </div>
             <p className="text-muted-foreground text-sm">Day Streak</p>
           </CardContent>
@@ -130,6 +131,11 @@ export default function Dashboard() {
             <p className="text-muted-foreground text-sm">Global Rank</p>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Level System */}
+      <div className="mb-8">
+        <LevelSystem user={user} compact={true} />
       </div>
 
       {/* Today's Goals Progress & Timer */}

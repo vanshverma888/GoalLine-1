@@ -160,9 +160,9 @@ export default function Goals() {
     }
   };
 
-  const dailyGoals = goals?.filter((goal: any) => goal.type === "daily") || [];
-  const weeklyGoals = goals?.filter((goal: any) => goal.type === "weekly") || [];
-  const monthlyGoals = goals?.filter((goal: any) => goal.type === "monthly") || [];
+  const dailyGoals = Array.isArray(goals) ? goals.filter((goal: any) => goal.type === "daily") : [];
+  const weeklyGoals = Array.isArray(goals) ? goals.filter((goal: any) => goal.type === "weekly") : [];
+  const monthlyGoals = Array.isArray(goals) ? goals.filter((goal: any) => goal.type === "monthly") : [];
 
   return (
     <div className="max-w-7xl mx-auto p-6">

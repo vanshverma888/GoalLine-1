@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertGoalSchema, insertTimeSessionSchema, updateGoalSchema } from "@shared/schema";
+import { insertGoalSchema, insertTimeSessionSchema, updateGoalSchema, updateUserProfileSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -161,6 +161,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching achievements:", error);
       res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  // Profile routes
+  app.patch('/api/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const updates = updateUserProfileSchema.parse(req.body);
+      const user = await storage.updateUserProfile(userId, updates);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  app.post('/api/profile/level-up', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { experience } = req.body;
+      const user = await storage.updateUserLevel(userId, experience);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating level:", error);
+      res.status(500).json({ message: "Failed to update level" });
     }
   });
 

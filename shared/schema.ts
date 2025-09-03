@@ -35,6 +35,10 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   goalCategory: varchar("goal_category"),
+  dailyTargetHours: decimal("daily_target_hours", { precision: 4, scale: 2 }).default('8'),
+  currentLevel: integer("current_level").default(1),
+  totalExperience: integer("total_experience").default(0),
+  streak: integer("streak").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -106,7 +110,13 @@ export const insertUserSchema = createInsertSchema(users).pick({
   firstName: true,
   lastName: true,
   goalCategory: true,
+  dailyTargetHours: true,
 });
+
+export const updateUserProfileSchema = createInsertSchema(users).pick({
+  goalCategory: true,
+  dailyTargetHours: true,
+}).partial();
 
 export const insertGoalSchema = createInsertSchema(goals).pick({
   title: true,
@@ -136,6 +146,7 @@ export const updateGoalSchema = createInsertSchema(goals).pick({
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+export type UpdateUserProfile = z.infer<typeof updateUserProfileSchema>;
 export type InsertGoal = z.infer<typeof insertGoalSchema>;
 export type Goal = typeof goals.$inferSelect;
 export type InsertTimeSession = z.infer<typeof insertTimeSessionSchema>;

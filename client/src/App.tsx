@@ -10,6 +10,7 @@ import Dashboard from "@/pages/dashboard";
 import Goals from "@/pages/goals";
 import Leaderboard from "@/pages/leaderboard";
 import Analytics from "@/pages/analytics";
+import Profile from "@/pages/profile";
 import Navigation from "@/components/navigation";
 
 function Router() {
@@ -34,6 +35,7 @@ function Router() {
           <Route path="/goals" component={Goals} />
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/analytics" component={Analytics} />
+          <Route path="/profile" component={Profile} />
         </>
       )}
       <Route component={NotFound} />
